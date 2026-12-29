@@ -69,7 +69,7 @@ const statsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/stats",
   loader: ({ context }) => void context.queryClient.query({ ...statsQueries.reads(), staleTime: "static" }).catch(noop),
-  // The charts library is only downloaded when the stats page is opened.
+  // The stats page is only downloaded when opened.
   component: lazyRouteComponent(() => import("./stats"), "StatsPage"),
   pendingComponent: () => (
     <>
