@@ -1,0 +1,11 @@
+pre-commit:
+  commands:
+    go-format:
+      glob: "*.go"
+      run: gofmt -w {staged_files}
+      stage_fixed: true
+    web-format:
+      root: web
+      glob: "*.{ts,tsx,json,css}"
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true

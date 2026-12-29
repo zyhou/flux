@@ -1,0 +1,41 @@
+name: flux
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flux
+      POSTGRES_PASSWORD: flux
+      POSTGRES_DB: flux
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flux"]
+      interval: 2s
+      retries: 15
+  app:
+    profiles: [app]
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://flux:flux@postgres:5432/flux?sslmode=disable
+      REFRESH_INTERVAL: ${REFRESH_INTERVAL:-30m}
+      SHOUTRRR_URL: ${SHOUTRRR_URL:-}
+      NOTIFY_AT: ${NOTIFY_AT:-09:00}
+      NOTIFY_TZ: ${NOTIFY_TZ:-Europe/Paris}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+    ports:
+      - "127.0.0.1:8080:8080"
+    develop:
+      watch:
+        # The image holds the built front end and the binary: any source change rebuilds it.
+        - action: rebuild
+          path: .
+          ignore: [.git/, backups/, web/node_modules/, web/dist/, bin/, tmp/, "*.md", "*.opml"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  data:

@@ -1,0 +1,12 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o tmp/flux ."
+  bin = "tmp/flux"
+  args_bin = ["serve"]
+  include_ext = ["go"]
+  exclude_dir = ["tmp", "bin", "web"]
+  exclude_regex = ["_test\\.go$"]
+  send_interrupt = true
+  kill_delay = "5s"

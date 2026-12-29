@@ -1,0 +1,12 @@
+bin/
+dist/
+node_modules/
+tmp/
+.env
+c.out
+.DS_Store
+*.opml
+
+# exports OPML personnels
+*.opml
+backups/

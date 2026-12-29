@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/dist
+bin
+tmp
+.env
+*.opml
+*.opml
+backups/
