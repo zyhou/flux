@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"flux/internal/feed"
@@ -155,6 +156,8 @@ func (s *Reader) refreshAll(ctx context.Context) {
 		slog.ErrorContext(ctx, "list feeds", "error", err)
 		return
 	}
+	start := time.Now()
+	var failed atomic.Int64
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, workers)
 	for _, site := range sites {
@@ -162,11 +165,16 @@ func (s *Reader) refreshAll(ctx context.Context) {
 		wg.Go(func() {
 			defer func() { <-slots }()
 			if err := s.refresh(ctx, site); err != nil && ctx.Err() == nil {
+				failed.Add(1)
 				slog.WarnContext(ctx, "refresh feed", "site", site.ID, "error", err)
 			}
 		})
 	}
 	wg.Wait()
+	if ctx.Err() == nil {
+		slog.InfoContext(ctx, "refresh done", "sites", len(sites), "failed", failed.Load(),
+			"duration", time.Since(start).Round(time.Millisecond))
+	}
 }
 
 // Articles returns one page of articles, newest first.

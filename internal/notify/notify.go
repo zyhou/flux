@@ -114,7 +114,11 @@ func (d *Digest) tick(ctx context.Context) error {
 	if !first || unread == 0 {
 		return nil
 	}
-	return d.sender.Send(message(unread, fresh, d.appURL))
+	if err := d.sender.Send(message(unread, fresh, d.appURL)); err != nil {
+		return err
+	}
+	slog.InfoContext(ctx, "daily digest sent", "unread", unread, "new", fresh)
+	return nil
 }
 
 func message(unread, fresh int64, appURL string) string {

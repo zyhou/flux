@@ -6,7 +6,17 @@ on:
 permissions:
   contents: read
 jobs:
-  api:
+  api-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go tool sqlc generate && git diff --exit-code
+  api-test:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -26,12 +36,15 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - run: test -z "$(gofmt -l .)"
-      - run: go vet ./...
       - run: go test -race ./...
-      - run: go tool sqlc generate && git diff --exit-code
   web:
+    name: web-${{ matrix.check }}
     runs-on: ubuntu-latest
+    strategy:
+      # Report every failing check, not only the first.
+      fail-fast: false
+      matrix:
+        check: [lint, "format:check", typecheck, test, build]
     defaults:
       run:
         working-directory: web
@@ -41,8 +54,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 26
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run lint
-      - run: pnpm run format:check
-      - run: pnpm test
-      - run: pnpm run build
+      - run: pnpm run ${{ matrix.check }}

@@ -1,8 +1,15 @@
 name: flux
+# Docker keeps container logs without limit by default.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
 services:
   postgres:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: flux
       POSTGRES_PASSWORD: flux
@@ -19,6 +26,7 @@ services:
     profiles: [app]
     build: .
     restart: unless-stopped
+    logging: *logging
     environment:
       DATABASE_URL: postgres://flux:flux@postgres:5432/flux?sslmode=disable
       REFRESH_INTERVAL: ${REFRESH_INTERVAL:-30m}
@@ -39,5 +47,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/checks/ready"]
+      interval: 30s
+      start_period: 10s
+      start_interval: 1s
 volumes:
   data:

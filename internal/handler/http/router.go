@@ -34,8 +34,9 @@ func NewRouter(reader *service.Reader, opts Options) http.Handler {
 	gin.SetMode(gin.ReleaseMode)
 	h := handler{reader}
 	r := gin.New()
-	r.Use(gin.Recovery(), guard(opts.AllowedHosts))
+	r.Use(gin.Recovery())
 
+	// Registered before the guard: they reveal nothing and must answer whatever ALLOWED_HOSTS says.
 	r.GET("/checks/health", func(c *gin.Context) { c.Status(http.StatusOK) })
 	r.GET("/checks/ready", func(c *gin.Context) {
 		if err := opts.Ready(c.Request.Context()); err != nil {
@@ -44,6 +45,8 @@ func NewRouter(reader *service.Reader, opts Options) http.Handler {
 		}
 		c.Status(http.StatusOK)
 	})
+
+	r.Use(guard(opts.AllowedHosts))
 
 	api := r.Group("/api")
 	api.GET("/sites", h.listSites)

@@ -75,6 +75,8 @@ func serve(cmd *cobra.Command, _ []string) error {
 		defer cancel()
 		_ = srv.Shutdown(shutdown)
 	}()
+	slog.Info("server starting", "addr", cfg.Addr, "allowedHosts", cfg.AllowedHosts,
+		"refreshInterval", cfg.RefreshInterval, "digest", cfg.ShoutrrrURL != "")
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
