@@ -82,12 +82,11 @@ export function ArticleList({ filter, hotkeys }: Props) {
               key={a.id}
               data-selected={row.index === selected || undefined}
               data-read={a.read || undefined}
-              className="group absolute top-0 left-0 grid w-full grid-cols-[130px_minmax(0,1fr)_auto_40px] items-center gap-4 border-b border-border/70 px-3 text-[13.5px] hover:bg-muted/60 data-selected:bg-muted max-md:grid-cols-[minmax(0,1fr)_40px] max-md:gap-2"
+              className="group absolute top-0 left-0 w-full"
               style={{ height: ROW, transform: `translateY(${row.start}px)` }}
             >
-              <span className="truncate text-[13px] text-muted-foreground max-md:hidden">{a.siteTitle}</span>
               <a
-                className="overflow-hidden whitespace-nowrap"
+                className="grid h-full grid-cols-[130px_minmax(0,1fr)_auto_40px] items-center gap-4 border-b border-border/70 px-3 text-[13.5px] hover:bg-muted/60 group-data-selected:bg-muted max-md:grid-cols-[minmax(0,1fr)_40px] max-md:gap-2"
                 href={a.url}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -95,20 +94,23 @@ export function ArticleList({ filter, hotkeys }: Props) {
                 // Middle click only: a right click also fires auxclick.
                 onAuxClick={(e) => e.button === 1 && markOpened(a)}
               >
-                {a.read && <span className="sr-only">Read: </span>}
-                <strong className="mr-2.5 font-semibold group-data-read:font-normal group-data-read:text-muted-foreground">
-                  {a.title}
-                </strong>
-                <span className="text-muted-foreground/80">{a.excerpt}</span>
+                <span className="truncate text-[13px] text-muted-foreground max-md:hidden">{a.siteTitle}</span>
+                <span className="overflow-hidden whitespace-nowrap">
+                  {a.read && <span className="sr-only">Read: </span>}
+                  <strong className="mr-2.5 font-semibold group-data-read:font-normal group-data-read:text-muted-foreground">
+                    {a.title}
+                  </strong>
+                  <span className="text-muted-foreground/80">{a.excerpt}</span>
+                </span>
+                <TagBadges tags={a.tags} className="max-md:hidden" />
+                <time
+                  className="text-right text-xs text-muted-foreground tabular-nums"
+                  dateTime={a.listedAt}
+                  title={`Published ${exactDate(a.publishedAt)}`}
+                >
+                  {age(a.listedAt)}
+                </time>
               </a>
-              <TagBadges tags={a.tags} className="max-md:hidden" />
-              <time
-                className="text-right text-xs text-muted-foreground tabular-nums"
-                dateTime={a.listedAt}
-                title={`Published ${exactDate(a.publishedAt)}`}
-              >
-                {age(a.listedAt)}
-              </time>
             </article>
           );
         })}
