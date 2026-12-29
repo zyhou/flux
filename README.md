@@ -90,12 +90,13 @@ if the server is off all day. The default `APP_URL` only opens on the machine ru
 
 ## Backup
 
-`make backup` writes the whole database to `backups/` (git-ignored). To restore one over the current data, with the
-app stopped and Postgres running:
-
 ```sh
-docker compose exec -T postgres pg_restore -U flux -d flux --clean --if-exists < backups/flux-<date>.dump
+make backup                             # the whole database to backups/ (git-ignored); Postgres must be running
+make restore FILE=path/to/flux.dump     # replaces the database, after saving the current one to backups/
 ```
+
+To move to another machine: clone, `make restore FILE=…`, then `make up`. Settings in `.env` are not part of a
+backup.
 
 ## Keyboard
 
