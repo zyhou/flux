@@ -153,7 +153,7 @@ func (r *Repo) ListArticles(ctx context.Context, f model.Filter, after *model.Cu
 	for _, a := range rows {
 		out = append(out, model.Article{
 			ID: a.ID, SiteID: a.SiteID, SiteTitle: a.SiteTitle, URL: a.Url, Title: a.Title,
-			Excerpt: a.Excerpt, PublishedAt: a.PublishedAt.Time, Read: a.IsRead, Tags: a.Tags,
+			Excerpt: a.Excerpt, PublishedAt: a.PublishedAt.Time, ListedAt: a.ListedAt.Time, Read: a.IsRead, Tags: a.Tags,
 		})
 	}
 	return out, nil

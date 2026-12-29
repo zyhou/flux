@@ -89,7 +89,7 @@ docker compose exec -T postgres pg_restore -U flux -d flux --clean --if-exists <
 ## Stats
 
 `/#/stats` charts opened articles by the date they were first opened. Imported backlog, "mark as read" and the `m` key
-grey an article out without counting it.
+gray an article out without counting it.
 
 ## Layout
 

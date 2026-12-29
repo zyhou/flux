@@ -1,4 +1,4 @@
-const relative = new Intl.RelativeTimeFormat("en-GB", { style: "short" });
+const relative = new Intl.RelativeTimeFormat("en-US", { style: "short" });
 
 /** The latest fetch among the sites, in epoch milliseconds, or null when none was ever fetched. */
 export function latestFetch(sites: { lastFetchedAt: string | null }[]): number | null {

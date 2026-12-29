@@ -332,3 +332,30 @@ func TestDigest(t *testing.T) {
 		}
 	}
 }
+
+func TestNewArrivalsLeadTheList(t *testing.T) {
+	r := newRepo(t)
+	id := add(t, r, "site", 1)
+	now := time.Now()
+	item := func(guid string, published time.Time) feed.Item {
+		return feed.Item{GUID: guid, URL: "https://example.com", Title: guid, Published: published, Dated: true}
+	}
+	other := add(t, r, "other", 0)
+	if err := r.SaveFetch(t.Context(), other, []feed.Item{item("an hour ago", now.Add(-time.Hour))}, ""); err != nil {
+		t.Fatal(err)
+	}
+	// Dated this morning, or long ago, but both only show up now.
+	late := []feed.Item{item("day only", now.Add(-15*time.Hour)), item("old", now.Add(-30*24*time.Hour))}
+	if err := r.SaveFetch(t.Context(), id, late, ""); err != nil {
+		t.Fatal(err)
+	}
+	got := list(t, r, model.Filter{}, nil, 3)
+	if got[0].Title != "day only" || got[1].Title != "an hour ago" {
+		t.Errorf("order = %q, %q", got[0].Title, got[1].Title)
+	}
+	for _, a := range list(t, r, model.Filter{}, nil, 100) {
+		if a.Title == "old" && !a.ListedAt.Equal(a.PublishedAt) {
+			t.Error("an old entry was listed as new")
+		}
+	}
+}

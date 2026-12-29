@@ -28,6 +28,8 @@ type Querier interface {
 	// Only opening dates an article. Marking it read without opening it merely flags it.
 	SetRead(ctx context.Context, arg SetReadParams) (int64, error)
 	SoftDeleteSite(ctx context.Context, id int64) (int64, error)
+	// Feeds often date an article by the day only, or publish it well after its date: a recent one that
+	// appears after the site's first batch is listed when it arrives. last_item_at is null during that batch.
 	UpsertArticle(ctx context.Context, arg UpsertArticleParams) error
 	UpsertSite(ctx context.Context, arg UpsertSiteParams) (int64, error)
 }

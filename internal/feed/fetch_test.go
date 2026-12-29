@@ -113,3 +113,54 @@ func TestHostileValues(t *testing.T) {
 		t.Errorf("guid of %d bytes kept", len(got))
 	}
 }
+
+func TestTitleMarkup(t *testing.T) {
+	for in, want := range map[string]string{
+		`<span title="a>b">Quoted</span> bracket`: "Quoted bracket",
+		"The <b-table> element":                   "The <b-table> element",
+		"Using <title> in <em>HTML</em>":          "Using <title> in HTML",
+		"Using <script> and <code>defer</code>":   "Using <script> and defer",
+		"Why a <b":                                "Why a <b",
+		"Tom &amp; <i>Jerry</i> &lt;em&gt;":       "Tom & Jerry <em>",
+	} {
+		if got := title(in); got != want {
+			t.Errorf("title(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestExcerptMarkup(t *testing.T) {
+	for in, want := range map[string]string{
+		`<img alt="a > b" src="x.png">Text`:                 "Text",
+		"a <!-- <p>hidden</p> --> b":                        "a b",
+		"<style>p{color:red}</style>Hi<script>x()</script>": "Hi",
+		"1 < 2 and 3 > 2":                                   "1 < 2 and 3 > 2",
+		`Before<iframe src="x"/><p>after</p>`:               "Before after",
+		`<script src="x"/>after`:                            "after",
+		"Cut off <a href=":                                  "Cut off",
+	} {
+		if got := excerpt(in); got != want {
+			t.Errorf("excerpt(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestDiscoverMarkup(t *testing.T) {
+	base, err := url.Parse("https://example.com/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const feed = `rel="alternate" type="application/rss+xml"`
+	for page, want := range map[string]string{
+		`<link rel=alternate type=application/rss+xml href=/unquoted>`:            "https://example.com/unquoted",
+		`<!-- <link ` + feed + ` href="/old"> --><link ` + feed + ` href="/new">`: "https://example.com/new",
+		`<script>'<link ` + feed + ` href="/js">'</script>`:                       "",
+		`<link title="a>b" ` + feed + ` href="/quoted">`:                          "https://example.com/quoted",
+		`<link data-rel="x" ` + feed + ` href="/first" href="/second">`:           "https://example.com/first",
+		`<noscript><link ` + feed + ` href="/noscript"></noscript>`:               "https://example.com/noscript",
+	} {
+		if got := Discover([]byte(page), base); got != want {
+			t.Errorf("Discover(%q) = %q, want %q", page, got, want)
+		}
+	}
+}

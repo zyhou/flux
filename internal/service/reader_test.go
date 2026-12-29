@@ -99,7 +99,7 @@ func TestRefreshRecordsFetchError(t *testing.T) {
 func TestArticlesPages(t *testing.T) {
 	repo := &fakeRepo{}
 	for i := range pageSize + 1 {
-		repo.articles = append(repo.articles, model.Article{ID: int64(i + 1), PublishedAt: time.UnixMicro(int64(1000 - i))})
+		repo.articles = append(repo.articles, model.Article{ID: int64(i + 1), ListedAt: time.UnixMicro(int64(1000 - i))})
 	}
 	s := New(repo, fakeFetcher{})
 	page, err := s.Articles(t.Context(), model.Filter{}, "")

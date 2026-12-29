@@ -11,7 +11,7 @@ const COLORS = [
   "bg-pink-100 text-pink-700",
 ];
 
-/** The favicon kept by the server, or a coloured initial. No request leaves the browser for the site. */
+/** The favicon kept by the server, or a colored initial. No request leaves the browser for the site. */
 export function SiteMark({ site, className }: { site: Site; className?: string }) {
   const [broken, setBroken] = useState(false);
   const box = cn("size-3.5 shrink-0 rounded-[3px]", className);

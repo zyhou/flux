@@ -17,8 +17,8 @@ describe("last refresh", () => {
     const ago = (minutes: number) => refreshLabel(now - minutes * 60_000, now).replace(/\s/g, " ");
     expect(refreshLabel(null, now)).toBe("Never updated");
     expect(ago(-1)).toBe("Updated just now");
-    expect(ago(12)).toBe("Updated 12 min ago");
-    expect(ago(125)).toBe("Updated 2 hr ago");
+    expect(ago(12)).toBe("Updated 12 min. ago");
+    expect(ago(125)).toBe("Updated 2 hr. ago");
     expect(ago(3 * 24 * 60)).toBe("Updated 3 days ago");
   });
 });

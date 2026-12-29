@@ -7,19 +7,18 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
-	"html"
 	"io"
 	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/mmcdole/gofeed"
+	"golang.org/x/net/html"
 )
 
 const (
@@ -138,20 +137,37 @@ func IsWeb(s string) bool {
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
-var (
-	linkTag    = regexp.MustCompile(`(?is)<link\b[^>]*>`)
-	attr       = regexp.MustCompile(`(?is)([a-z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')`)
-	tags       = regexp.MustCompile(`(?s)<[^>]*>`)
-	formatting = regexp.MustCompile(`(?i)</?(?:em|strong|b|i|code|span|br|sup|sub)\b[^>]*>`)
-)
+// links returns the attributes of every <link> tag of an HTML page. Comments and
+// scripts are not tags, and as in browsers the first of a repeated attribute wins.
+func links(page []byte) []map[string]string {
+	var out []map[string]string
+	z := html.NewTokenizer(bytes.NewReader(page))
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			return out
+		case html.StartTagToken, html.SelfClosingTagToken:
+			t := z.Token()
+			switch t.Data {
+			case "noscript":
+				// Its links count: we run no scripts.
+				z.NextIsNotRawText()
+			case "link":
+				a := map[string]string{}
+				for _, at := range t.Attr {
+					if _, ok := a[at.Key]; !ok {
+						a[at.Key] = at.Val
+					}
+				}
+				out = append(out, a)
+			}
+		}
+	}
+}
 
 // Discover returns the first feed an HTML page links to, or "".
 func Discover(page []byte, base *url.URL) string {
-	for _, tag := range linkTag.FindAll(page, -1) {
-		a := map[string]string{}
-		for _, m := range attr.FindAllSubmatch(tag, -1) {
-			a[strings.ToLower(string(m[1]))] = html.UnescapeString(string(m[2]) + string(m[3]))
-		}
+	for _, a := range links(page) {
 		kind := strings.ToLower(a["type"])
 		if !strings.EqualFold(a["rel"], "alternate") || (kind != "application/rss+xml" && kind != "application/atom+xml") {
 			continue
@@ -163,13 +179,60 @@ func Discover(page []byte, base *url.URL) string {
 	return ""
 }
 
+// excerpt is the text of an HTML fragment: tags and comments separate words, scripts and styles are dropped.
 func excerpt(s string) string {
-	return shorten(html.UnescapeString(tags.ReplaceAllString(s, " ")))
+	var out strings.Builder
+	z := html.NewTokenizer(strings.NewReader(s))
+	hidden := false
+	for {
+		switch tt := z.Next(); tt {
+		case html.ErrorToken:
+			return shorten(out.String())
+		case html.TextToken:
+			if !hidden {
+				out.Write(z.Text())
+			}
+		case html.StartTagToken:
+			name, _ := z.TagName()
+			if hidden = string(name) == "script" || string(name) == "style"; !hidden {
+				z.NextIsNotRawText()
+			}
+			out.WriteByte(' ')
+		default:
+			// A self-closed <script/> or <iframe/> must not swallow what follows.
+			if tt == html.SelfClosingTagToken {
+				z.NextIsNotRawText()
+			}
+			hidden = false
+			out.WriteByte(' ')
+		}
+	}
 }
 
 // title keeps angle brackets that are part of the text ("Using <dialog>"): only inline formatting goes.
 func title(s string) string {
-	return shorten(html.UnescapeString(formatting.ReplaceAllString(s, "")))
+	var out strings.Builder
+	z := html.NewTokenizer(strings.NewReader(s))
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			// Raw holds an unfinished tag at the end, such as "a <b": it is text.
+			out.Write(z.Raw())
+			return shorten(html.UnescapeString(out.String()))
+		case html.StartTagToken, html.EndTagToken, html.SelfClosingTagToken:
+			// A literal <title> or <script> must not hide the formatting after it.
+			z.NextIsNotRawText()
+			raw := z.Raw()
+			name, _ := z.TagName()
+			switch string(name) {
+			case "em", "strong", "b", "i", "code", "span", "br", "sup", "sub":
+			default:
+				out.Write(raw)
+			}
+		default:
+			out.Write(z.Raw())
+		}
+	}
 }
 
 // shorten also drops NUL bytes, which Postgres refuses.

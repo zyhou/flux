@@ -3,7 +3,6 @@ package feed
 import (
 	"bytes"
 	"context"
-	"html"
 	"net/http"
 	"net/url"
 	"slices"
@@ -41,11 +40,7 @@ func (f *Fetcher) Icon(ctx context.Context, pageURL string) ([]byte, string) {
 
 func iconLinks(page []byte, base *url.URL) []string {
 	var out []string
-	for _, tag := range linkTag.FindAll(page, -1) {
-		a := map[string]string{}
-		for _, m := range attr.FindAllSubmatch(tag, -1) {
-			a[strings.ToLower(string(m[1]))] = html.UnescapeString(string(m[2]) + string(m[3]))
-		}
+	for _, a := range links(page) {
 		if !slices.Contains(strings.Fields(strings.ToLower(a["rel"])), "icon") || a["href"] == "" {
 			continue
 		}

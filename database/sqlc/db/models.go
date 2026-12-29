@@ -19,6 +19,7 @@ type Article struct {
 	ReadAt      pgtype.Timestamptz
 	Skipped     bool
 	FetchedAt   pgtype.Timestamptz
+	ListedAt    pgtype.Timestamptz
 }
 
 type Digest struct {

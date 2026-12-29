@@ -20,6 +20,8 @@ export type Article = {
   title: string;
   excerpt: string;
   publishedAt: string;
+  /** Orders the lists: the arrival of a new article, else its publication date. */
+  listedAt: string;
   read: boolean;
   tags: string[];
 };
@@ -28,10 +30,13 @@ export type Page = { items: Article[]; nextCursor?: string };
 
 export type Filter = { siteId?: number; tag?: string; q?: string; unread?: boolean };
 
-async function call<T = void>(path: string, method = "GET", body?: BodyInit): Promise<T> {
+type Options = { method?: string; body?: BodyInit; signal?: AbortSignal };
+
+async function call<T = void>(path: string, { method = "GET", body, signal }: Options = {}): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
     body,
+    signal: signal ?? null,
     headers: typeof body === "string" ? { "Content-Type": "application/json" } : undefined,
   });
   if (!res.ok) {
@@ -42,24 +47,24 @@ async function call<T = void>(path: string, method = "GET", body?: BodyInit): Pr
 }
 
 export const api = {
-  sites: () => call<Site[]>("/sites"),
-  stats: () => call<{ reads: string[] }>("/stats"),
-  articles: (filter: Filter, cursor: string) => {
+  sites: (signal?: AbortSignal) => call<Site[]>("/sites", { signal }),
+  stats: (signal?: AbortSignal) => call<{ reads: string[] }>("/stats", { signal }),
+  articles: (filter: Filter, cursor: string, signal?: AbortSignal) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries({ ...filter, cursor })) {
       if (value) params.set(key, String(value));
     }
-    return call<Page>(`/articles?${params}`);
+    return call<Page>(`/articles?${params}`, { signal });
   },
-  addSite: (url: string, tags: string[]) => call("/sites", "POST", JSON.stringify({ url, tags })),
-  setTags: (id: number, tags: string[]) => call(`/sites/${id}/tags`, "PUT", JSON.stringify({ tags })),
-  remove: (id: number) => call(`/sites/${id}`, "DELETE"),
-  restore: (id: number) => call(`/sites/${id}/restore`, "POST"),
-  refresh: (id: number) => call(`/sites/${id}/refresh`, "POST"),
+  addSite: (url: string, tags: string[]) => call("/sites", { method: "POST", body: JSON.stringify({ url, tags }) }),
+  setTags: (id: number, tags: string[]) => call(`/sites/${id}/tags`, { method: "PUT", body: JSON.stringify({ tags }) }),
+  remove: (id: number) => call(`/sites/${id}`, { method: "DELETE" }),
+  restore: (id: number) => call(`/sites/${id}/restore`, { method: "POST" }),
+  refresh: (id: number) => call(`/sites/${id}/refresh`, { method: "POST" }),
   setRead: (id: number, read: boolean, opened = false) =>
-    call(`/articles/${id}`, "PATCH", JSON.stringify({ read, opened })),
+    call(`/articles/${id}`, { method: "PATCH", body: JSON.stringify({ read, opened }) }),
   // `before` is when the screen was loaded: articles fetched since stay unread.
   markAllRead: (filter: Filter, before: number) =>
-    call("/articles/mark-read", "POST", JSON.stringify({ ...filter, before })),
-  importOpml: (file: File) => call<{ count: number }>("/opml", "POST", file),
+    call("/articles/mark-read", { method: "POST", body: JSON.stringify({ ...filter, before }) }),
+  importOpml: (file: File) => call<{ count: number }>("/opml", { method: "POST", body: file }),
 };

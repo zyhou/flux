@@ -12,7 +12,7 @@ import (
 )
 
 const listArticles = `-- name: ListArticles :many
-SELECT a.id, a.site_id, s.title AS site_title, a.url, a.title, a.excerpt, a.published_at,
+SELECT a.id, a.site_id, s.title AS site_title, a.url, a.title, a.excerpt, a.published_at, a.listed_at,
        (a.read_at IS NOT NULL OR a.skipped)::boolean AS is_read,
        ARRAY(SELECT t.tag FROM site_tags t WHERE t.site_id = s.id ORDER BY t.tag)::text[] AS tags
 FROM articles a
@@ -22,8 +22,8 @@ WHERE ($1::bigint IS NULL OR a.site_id = $1)
   AND ($3::text IS NULL OR strpos(lower(a.title || ' ' || a.excerpt), lower($3)) > 0)
   AND (NOT $4::boolean OR (a.read_at IS NULL AND NOT a.skipped))
   AND ($5::timestamptz IS NULL
-       OR (a.published_at, a.id) < ($5, $6::bigint))
-ORDER BY a.published_at DESC, a.id DESC
+       OR (a.listed_at, a.id) < ($5, $6::bigint))
+ORDER BY a.listed_at DESC, a.id DESC
 LIMIT $7
 `
 
@@ -45,6 +45,7 @@ type ListArticlesRow struct {
 	Title       string
 	Excerpt     string
 	PublishedAt pgtype.Timestamptz
+	ListedAt    pgtype.Timestamptz
 	IsRead      bool
 	Tags        []string
 }
@@ -74,6 +75,7 @@ func (q *Queries) ListArticles(ctx context.Context, arg ListArticlesParams) ([]L
 			&i.Title,
 			&i.Excerpt,
 			&i.PublishedAt,
+			&i.ListedAt,
 			&i.IsRead,
 			&i.Tags,
 		); err != nil {
@@ -167,13 +169,17 @@ func (q *Queries) SetRead(ctx context.Context, arg SetReadParams) (int64, error)
 }
 
 const upsertArticle = `-- name: UpsertArticle :exec
-INSERT INTO articles (site_id, guid, url, title, excerpt, published_at, skipped)
+INSERT INTO articles (site_id, guid, url, title, excerpt, published_at, listed_at, skipped)
 SELECT s.id, $1::text, $2::text, $3::text, $4::text, $5::timestamptz,
+       CASE WHEN s.last_item_at IS NOT NULL AND $5::timestamptz > now() - interval '48 hours'
+            THEN now() ELSE $5::timestamptz END,
        s.read_on_first_fetch
 FROM sites s WHERE s.id = $6
 ON CONFLICT (site_id, guid) DO UPDATE SET url = excluded.url, title = excluded.title, excerpt = excluded.excerpt,
     -- A date from the feed replaces the one stored; a fetch time never does.
-    published_at = CASE WHEN $7::boolean THEN excluded.published_at ELSE articles.published_at END
+    published_at = CASE WHEN $7::boolean THEN excluded.published_at ELSE articles.published_at END,
+    listed_at = CASE WHEN $7::boolean AND articles.listed_at = articles.published_at
+                     THEN excluded.published_at ELSE articles.listed_at END
 `
 
 type UpsertArticleParams struct {
@@ -186,6 +192,8 @@ type UpsertArticleParams struct {
 	Dated       bool
 }
 
+// Feeds often date an article by the day only, or publish it well after its date: a recent one that
+// appears after the site's first batch is listed when it arrives. last_item_at is null during that batch.
 func (q *Queries) UpsertArticle(ctx context.Context, arg UpsertArticleParams) error {
 	_, err := q.db.Exec(ctx, upsertArticle,
 		arg.Guid,

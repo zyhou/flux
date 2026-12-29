@@ -12,7 +12,7 @@ export type Model = {
   reads: number[];
 };
 
-const month = new Intl.DateTimeFormat("en-GB", { month: "short" });
+const month = new Intl.DateTimeFormat("en-US", { month: "short" });
 const at = (year: number, monthIndex: number, day = 1) => new Date(year, monthIndex, day).getTime();
 
 function span(reads: number[], start: number, end: number, label: string): Span {

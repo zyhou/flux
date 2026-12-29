@@ -201,7 +201,7 @@ func (s *Reader) ReadTimes(ctx context.Context) ([]time.Time, error) {
 }
 
 func encodeCursor(a model.Article) string {
-	return base64.RawURLEncoding.EncodeToString(fmt.Appendf(nil, "%d:%d", a.PublishedAt.UnixMicro(), a.ID))
+	return base64.RawURLEncoding.EncodeToString(fmt.Appendf(nil, "%d:%d", a.ListedAt.UnixMicro(), a.ID))
 }
 
 func decodeCursor(c string) (*model.Cursor, error) {

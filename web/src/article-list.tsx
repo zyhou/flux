@@ -1,25 +1,21 @@
-import { useHotkey } from "@tanstack/react-hotkeys";
+import { useHotkeys } from "@tanstack/react-hotkeys";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { age } from "./age";
 import type { Article, Filter } from "./api";
 import { exactDate } from "./exact-date";
-import { useArticles, useSetRead } from "./queries";
+import { articleMutations, articleQueries } from "./queries";
 import { TagBadges } from "./tag-badges";
 
 const ROW = 36;
 
-function age(date: string) {
-  const hours = Math.max(0, Math.floor((Date.now() - Date.parse(date)) / 3_600_000));
-  if (hours < 24) return `${hours} h`;
-  return `${Math.floor(hours / 24)} d`;
-}
-
 type Props = { filter: Filter; hotkeys: boolean };
 
 export function ArticleList({ filter, hotkeys }: Props) {
-  const query = useArticles(filter);
-  const setRead = useSetRead();
+  const query = useInfiniteQuery(articleQueries.list(filter));
+  const setRead = useMutation(articleMutations.setRead());
   const [selected, setSelected] = useState(-1);
   const scroller = useRef<HTMLDivElement>(null);
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
@@ -43,22 +39,31 @@ export function ArticleList({ filter, hotkeys }: Props) {
     setSelected(next);
     virtual.scrollToIndex(next);
   };
-  // Sent even for an article already greyed: one dismissed earlier only counts in the stats once opened.
+  // Sent even for an article already grayed: one dismissed earlier only counts in the stats once opened.
   const markOpened = (a: Article) => setRead.mutate({ id: a.id, read: true, opened: true });
   const current = items[selected];
 
-  const enabled = { enabled: hotkeys };
-  useHotkey("J", () => move(1), enabled);
-  useHotkey("K", () => move(-1), enabled);
-  useHotkey("M", () => current && setRead.mutate({ id: current.id, read: !current.read }), enabled);
-  useHotkey(
-    "O",
-    () => {
-      if (!current) return;
-      window.open(current.url, "_blank", "noopener,noreferrer");
-      markOpened(current);
-    },
-    enabled,
+  useHotkeys(
+    [
+      { hotkey: "J", callback: () => move(1) },
+      { hotkey: "K", callback: () => move(-1) },
+      // Once per press: holding the key would flip the article back and forth, or open tabs.
+      {
+        hotkey: "M",
+        callback: () => current && setRead.mutate({ id: current.id, read: !current.read }),
+        options: { requireReset: true },
+      },
+      {
+        hotkey: "O",
+        callback: () => {
+          if (!current) return;
+          window.open(current.url, "_blank", "noopener,noreferrer");
+          markOpened(current);
+        },
+        options: { requireReset: true },
+      },
+    ],
+    { enabled: hotkeys },
   );
 
   const empty = "p-10 text-center text-muted-foreground";
@@ -99,10 +104,10 @@ export function ArticleList({ filter, hotkeys }: Props) {
               <TagBadges tags={a.tags} className="max-md:hidden" />
               <time
                 className="text-right text-xs text-muted-foreground tabular-nums"
-                dateTime={a.publishedAt}
-                title={exactDate(a.publishedAt)}
+                dateTime={a.listedAt}
+                title={`Published ${exactDate(a.publishedAt)}`}
               >
-                {age(a.publishedAt)}
+                {age(a.listedAt)}
               </time>
             </article>
           );

@@ -36,8 +36,10 @@ type Article struct {
 	Title       string    `json:"title"`
 	Excerpt     string    `json:"excerpt"`
 	PublishedAt time.Time `json:"publishedAt"`
-	Read        bool      `json:"read"`
-	Tags        []string  `json:"tags"`
+	// ListedAt orders the lists: the arrival of a new article, else its publication date.
+	ListedAt time.Time `json:"listedAt"`
+	Read     bool      `json:"read"`
+	Tags     []string  `json:"tags"`
 }
 
 // Filter narrows a list of articles. Zero values mean "no filter".
