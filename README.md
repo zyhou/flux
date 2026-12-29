@@ -1,6 +1,20 @@
 # Flux
 
-Self-hosted RSS reader. Single-page app (Vite, React, TanStack Query, Virtual, Hotkeys) and a Go API on Postgres.
+Self-hosted RSS reader: one list, newest first, for the sites you follow.
+
+![All articles, with the tags in the sidebar](docs/home.png)
+
+- Sites grouped by tag, unread counts, search, keyboard shortcuts
+- Add a site by its address, import and export OPML
+- Silent and failing feeds set apart
+- A calendar of what you read, day by day
+- Optional daily Discord digest
+
+![Calendar of the articles read over a year](docs/stats.png)
+
+*Screenshots use made-up sites and data.*
+
+Single-page app (Vite, React, shadcn, TanStack Router, Query, Virtual and Hotkeys) and a Go API on Postgres.
 
 ## Run
 
@@ -13,7 +27,7 @@ Press `w` in that terminal to rebuild the app on every source change (Compose wa
 Run `make up` again after changing the code or a setting: it rebuilds the image. Migrations run at start, and data
 stays in the `flux_data` volume.
 
-First start: add a site with its address at the bottom of the sidebar, or use "Import OPML" (folders become tags).
+First start: add a site with the `+` button at the top of the sidebar, or use "Import OPML" (folders become tags).
 Personal `*.opml` exports are git-ignored.
 
 For development, in two terminals:
@@ -47,6 +61,7 @@ happened; hover it for the exact time.
 | `NOTIFY_AT` | `09:00` | time of the digest, `HH:MM` |
 | `NOTIFY_TZ` | `Europe/Paris` | time zone of `NOTIFY_AT` |
 | `APP_URL` | `http://localhost:8080` | link given in the digest |
+| `ALLOW_PRIVATE_FEEDS` | `false` | `true` lets feeds point at the local network (`make api` only). Leave off unless you follow a feed you host there |
 
 `make up` takes them from the shell or from a `.env` file next to `docker-compose.yml` (git-ignored). `make api`
 reads the shell only.
@@ -97,3 +112,7 @@ gray an article out without counting it.
 SQL in `database/` (run `make generate` after changing queries); front end in `web/`.
 
 Other settings: see `.env.example`.
+
+## License
+
+[MIT](LICENSE)
