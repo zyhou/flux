@@ -40,9 +40,12 @@ async function call<T = void>(path: string, { method = "GET", body, signal }: Op
     headers: typeof body === "string" ? { "Content-Type": "application/json" } : undefined,
   });
   if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(data?.error ?? `HTTP ${res.status}`);
+    const data: unknown = await res.json().catch(() => null);
+    const message = typeof data === "object" && data && "error" in data ? data.error : null;
+    throw new Error(typeof message === "string" ? message : `HTTP ${res.status}`);
   }
+  // The one place where the server's answer is trusted to have the expected shape.
+  // oxlint-disable-next-line typescript/consistent-type-assertions
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 

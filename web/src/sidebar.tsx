@@ -162,7 +162,8 @@ export function Sidebar() {
               className="flex gap-1 px-1.5 pb-1.5"
               onSubmit={(e) => {
                 e.preventDefault();
-                const url = String(new FormData(e.currentTarget).get("url") ?? "").trim();
+                const value = new FormData(e.currentTarget).get("url");
+                const url = typeof value === "string" ? value.trim() : "";
                 if (url) action.mutate(() => api.addSite(url, []).then(() => setAdding(false)));
               }}
             >

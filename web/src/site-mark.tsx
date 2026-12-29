@@ -21,7 +21,7 @@ export function SiteMark({ site, className }: { site: Site; className?: string }
     );
   }
   const initial = site.title.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "?";
-  const color = COLORS[[...site.title].reduce((n, c) => n + (c.codePointAt(0) ?? 0), 0) % COLORS.length];
+  const color = COLORS[Array.from(site.title).reduce((n, c) => n + (c.codePointAt(0) ?? 0), 0) % COLORS.length];
   return (
     <span aria-hidden className={cn(box, "grid place-items-center text-[9px] font-semibold", color)}>
       {initial}

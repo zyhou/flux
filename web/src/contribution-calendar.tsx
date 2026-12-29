@@ -5,9 +5,13 @@ import { type Calendar, type Day, level } from "./stats-model";
 const SHADES = ["bg-[#f0f0f0]", "bg-[#d6dcf2]", "bg-[#a9b4da]", "bg-[#6c7cbf]", "bg-[#35478f]"];
 const dayName = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
 
+function countArticles(count: number) {
+  if (count === 0) return "No article";
+  return count === 1 ? "1 article" : `${count} articles`;
+}
+
 function describeDay({ date, count }: Day) {
-  const what = count === 0 ? "No article" : count === 1 ? "1 article" : `${count} articles`;
-  return `${what} read on ${dayName.format(date)}`;
+  return `${countArticles(count)} read on ${dayName.format(date)}`;
 }
 
 /** One square a day, weeks as columns, Monday first. */
