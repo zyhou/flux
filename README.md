@@ -37,7 +37,28 @@ make api       # Postgres + migrations + API with reload, on :8080
 make web       # Vite dev server → http://localhost:5173
 ```
 
-There is no login: the server listens on localhost only. Do not expose it without adding authentication.
+There is no login: by default the server listens on localhost only. Never expose it to the internet.
+
+## Home server (local network)
+
+To run Flux on a Linux machine and read it from other devices, give that machine a fixed address, then set it in
+`.env` (here `192.168.1.50`):
+
+```sh
+BIND=192.168.1.50
+ALLOWED_HOSTS=192.168.1.50,localhost,127.0.0.1
+APP_URL=http://192.168.1.50:8080
+```
+
+```sh
+sudo systemctl enable --now docker             # containers come back after a reboot
+docker compose --profile app up -d --build     # in the background; run again after `git pull`
+```
+
+To open it by name (`myserver.local`), add the name to `ALLOWED_HOSTS`.
+
+Anyone on that network can read and delete your feeds. Do not forward the port on your router. A firewall such as
+`ufw` does not filter ports published by Docker.
 
 ## Checks
 
@@ -57,6 +78,8 @@ happened; hover it for the exact time.
 | Variable | Default | |
 | --- | --- | --- |
 | `REFRESH_INTERVAL` | `30m` | time between two refresh cycles, at least `1m` |
+| `BIND` | `127.0.0.1` | address Docker publishes port 8080 on (`make up` only) |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | names and addresses the app answers to, comma separated, without port |
 | `SHOUTRRR_URL` | empty (off) | where the daily digest goes. **Secret.** |
 | `NOTIFY_AT` | `09:00` | time of the digest, `HH:MM` |
 | `NOTIFY_TZ` | `Europe/Paris` | time zone of `NOTIFY_AT` |

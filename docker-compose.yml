@@ -26,8 +26,10 @@ services:
       NOTIFY_AT: ${NOTIFY_AT:-09:00}
       NOTIFY_TZ: ${NOTIFY_TZ:-Europe/Paris}
       APP_URL: ${APP_URL:-http://localhost:8080}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
     ports:
-      - "127.0.0.1:8080:8080"
+      # No login: set BIND to a LAN address only on a network you trust.
+      - "${BIND:-127.0.0.1}:8080:8080"
     develop:
       watch:
         # The image holds the built front end and the binary: any source change rebuilds it.
